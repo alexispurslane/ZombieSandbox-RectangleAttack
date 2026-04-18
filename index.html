@@ -1,39 +1,51 @@
 <!doctype html>
 
 <html>
-  <head>
+
+<head>
     <title>Survive</title>
     <style type="text/css">
-      * {
-        margin: 0;
-        padding: 0;
-        background: black;
-      }
-      #canvas {
-        cursor: none;
-        position: absolute;
-        top: 0;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        margin: auto auto;
-        -webkit-touch-callout: none;
-        -webkit-user-select: none;
-        -khtml-user-select: none;
-        -moz-user-select: none;
-        -ms-user-select: none;
-        -o-user-select: none;
-        user-select: none;
-      }
-      @font-face {
-        font-family: 'Shlop';
-        src: url(./shlop.otf);
-      }
+        * {
+            margin: 0;
+            padding: 0;
+            background: black;
+        }
+
+        #gl-canvas,
+        #ui-canvas {
+            cursor: none;
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            margin: auto auto;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            -o-user-select: none;
+            user-select: none;
+        }
+
+        #ui-canvas {
+            pointer-events: none;
+            background: transparent;
+        }
+
+        @font-face {
+            font-family: 'Shlop';
+            src: url(./shlop.otf);
+        }
     </style>
-  </head>
-  <body>
-    <canvas id="canvas"></canvas>
+</head>
+
+<body>
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="ui-canvas"></canvas>
     <script src="./simplex-noise.js"></script>
     <script type="module" src="./main.js"></script>
-  </body>
+</body>
+
 </html>
