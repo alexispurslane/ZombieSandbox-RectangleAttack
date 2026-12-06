@@ -38,7 +38,8 @@ export default {
             enemy = this.list[k];
             if (enemy.hp <= 0) {
                 this.pool[this.pool.length] = enemy;
-                this.list.splice(k, 1);
+                this.list[k] = this.list[this.list.length - 1];
+                this.list.pop();
                 this.blood(enemy.x, enemy.y, 0, 0, 15);
                 var mod = PlayerHandler.kills % 50 == 0;
                 if (enemy.lastHit == 'shot') PlayerHandler.kills++;
@@ -242,13 +243,13 @@ export default {
             }
             if (
                 enemy.x - enemy.width / 2 <
-                    PlayerHandler.x + PlayerHandler.width / 2 &&
+                PlayerHandler.x + PlayerHandler.width / 2 &&
                 enemy.x + enemy.width / 2 >
-                    PlayerHandler.x - PlayerHandler.width / 2 &&
+                PlayerHandler.x - PlayerHandler.width / 2 &&
                 enemy.y - enemy.height / 2 <
-                    PlayerHandler.y + PlayerHandler.height / 2 &&
+                PlayerHandler.y + PlayerHandler.height / 2 &&
                 enemy.y + enemy.height / 2 >
-                    PlayerHandler.y - PlayerHandler.height / 2
+                PlayerHandler.y - PlayerHandler.height / 2
             ) {
                 this.blood(enemy.x, enemy.y, 0, 0, 5);
                 PlayerHandler.hp--;
@@ -256,16 +257,18 @@ export default {
                 PlayerHandler.vY += (PlayerHandler.y - enemy.y) * 0.05;
             }
             if (enemy.underWater) {
-                enemy.hp -= 0.004 * ((PlayerHandler.kills / 50) | (0 + 1));
+                enemy.hp -= 0.004 * (((PlayerHandler.kills / 50) | 0) + 1);
                 if (this.game.time % 100 == 0) enemy.lastHit = 'water';
             }
         }
     },
 
     create() {
-        var enemy = {};
+        var enemy;
         if (this.pool.length > 0) {
             enemy = this.pool.pop();
+        } else {
+            enemy = {};
         }
         if (
             PlayerHandler.x < 500 ||
@@ -276,15 +279,18 @@ export default {
         } else {
             enemy.x = PlayerHandler.x - 1024 - Math.random() * 200;
         }
+        var hIndex = Math.min(
+            Math.max(Math.round(enemy.x / BLOCK_SIZE), 0),
+            LEVEL_WIDTH - 1
+        );
         enemy.y =
-            GridHandler.heightmap[Math.round(enemy.x / BLOCK_SIZE)] *
-            BLOCK_SIZE;
+            (LEVEL_HEIGHT - GridHandler.heightmap[hIndex]) * BLOCK_SIZE;
         enemy.vX = 0;
         enemy.vY = 10;
         enemy.lastHit = 'shot';
         enemy.acknowledgeBored = false;
         enemy.boredLevel = 0;
-        enemy.level = (PlayerHandler.kills / 50) | (0 + 2);
+        enemy.level = ((PlayerHandler.kills / 50) | 0) + 2;
         enemy.hp = this.startHp + enemy.level;
         enemy.accel = this.startAccel * enemy.level;
         enemy.speed = this.startSpeed * enemy.level;

@@ -35,7 +35,8 @@ export default {
             }
             if (dust.hp <= 0) {
                 this.pool[this.pool.length] = dust;
-                this.list.splice(i, 1);
+                this.list[i] = this.list[this.list.length - 1];
+                this.list.pop();
                 continue;
             }
         }
@@ -43,9 +44,11 @@ export default {
 
     create(x, y, vX, vY, count) {
         for (var i = 0; i < count; i++) {
-            var dust = {};
+            var dust;
             if (this.pool.length > 0) {
                 dust = this.pool.pop();
+            } else {
+                dust = {};
             }
             dust.x = x;
             dust.y = y;

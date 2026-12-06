@@ -25,11 +25,12 @@ export default {
     enterFrame() {},
 
     scrollEvent(e) {
-        if (e.deltaY > 0) {
-            PlayerHandler.wheel(-100);
-        } else if (e.deltaY < 0) {
-            PlayerHandler.wheel(100);
-        } else {
+        if (this.game.state == 'paused' || this.game.state == 'game') {
+            if (e.deltaY > 0) {
+                PlayerHandler.wheel(-100);
+            } else if (e.deltaY < 0) {
+                PlayerHandler.wheel(100);
+            }
         }
     },
 
@@ -53,8 +54,9 @@ export default {
                 this.game.state = 'game';
             }
         } else if (
-            (e.keyCode >= 48 || e.keyCode <= 57) &&
-            this.game.state == 'game'
+            e.keyCode >= 48 &&
+            e.keyCode <= 57 &&
+            (this.game.state == 'game' || this.game.state == 'paused')
         ) {
             PlayerHandler.hotKey(e.keyCode);
         }

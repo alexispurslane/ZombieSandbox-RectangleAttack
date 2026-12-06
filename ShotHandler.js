@@ -133,6 +133,12 @@ export default {
                 }
             }
             if (shot.hp == -99 && shot.explode > 0) {
+                var explodeCount = this.actions[shot.explode].count;
+                RenderHandler.shake(
+                    (10 + explodeCount * 0.3) | 0,
+                    0.4 + explodeCount * 0.01,
+                    3 + explodeCount * 0.15
+                );
                 for (j = this.actions[shot.explode].count - 1; j >= 0; j--) {
                     this.create(
                         shot.x,
@@ -145,15 +151,18 @@ export default {
             }
             if (shot.hp <= 0) {
                 this.pool[this.pool.length] = shot;
-                this.list.splice(i, 1);
+                this.list[i] = this.list[this.list.length - 1];
+                this.list.pop();
                 continue;
             }
         }
     },
     create(sX, sY, eX, eY, action) {
-        var shot = {};
+        var shot;
         if (this.pool.length > 0) {
             shot = this.pool.pop();
+        } else {
+            shot = {};
         }
         shot.x = sX;
         shot.y = sY;
@@ -172,7 +181,7 @@ export default {
         shot.hp = action.hp;
         shot.explode = action.explode;
         shot.damage = action.damage;
-        shot.flammable = action.flammable;
+        shot.flammable = action.flammable || false;
         shot.name = action.name;
         shot.destroy = action.destroy;
         this.list[this.list.length] = shot;

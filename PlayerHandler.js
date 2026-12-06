@@ -2,6 +2,7 @@ import { BLOCK_INTS } from './blocks.js';
 import { BLOCK_SIZE, LEVEL_HEIGHT, LEVEL_WIDTH } from './constants.js';
 import ShotHandler from './ShotHandler.js';
 import GridHandler from './GridHandler.js';
+import RenderHandler from './RenderHandler.js';
 import ViewHandler from './ViewHandler.js';
 import ControlHandler from './ControlHandler.js';
 import EnemyHandler from './EnemyHandler.js';
@@ -223,12 +224,12 @@ export default {
         }
         if (ControlHandler.a) {
             this.vX -= accel;
-            if (this.vX < -speed) {
+            if (this.vX < -speed && this.vX > -speed - accel) {
                 this.vX = -speed;
             }
         } else if (ControlHandler.d) {
             this.vX += accel;
-            if (this.vX > speed) {
+            if (this.vX > speed && this.vX < speed + accel) {
                 this.vX = speed;
             }
         } else if (this.vX != 0) {
@@ -273,13 +274,13 @@ export default {
                                     let enemy = EnemyHandler.list[i];
                                     if (
                                         enemy.x + enemy.width * 0.5 >
-                                            X * BLOCK_SIZE &&
+                                        X * BLOCK_SIZE &&
                                         (enemy.x - enemy.width * 0.5 <
                                             X * BLOCK_SIZE + BLOCK_SIZE) &
-                                            (enemy.y + enemy.height * 0.5 >
-                                                Y * BLOCK_SIZE) &&
+                                        (enemy.y + enemy.height * 0.5 >
+                                            Y * BLOCK_SIZE) &&
                                         enemy.y - enemy.height * 0.5 <
-                                            Y * BLOCK_SIZE + BLOCK_SIZE
+                                        Y * BLOCK_SIZE + BLOCK_SIZE
                                     ) {
                                         collide = true;
                                         break;
@@ -287,13 +288,13 @@ export default {
                                 }
                                 if (
                                     this.x + this.width * 0.5 >
-                                        X * BLOCK_SIZE &&
+                                    X * BLOCK_SIZE &&
                                     (this.x - this.width * 0.5 <
                                         X * BLOCK_SIZE + BLOCK_SIZE) &
-                                        (this.y + this.height * 0.5 >
-                                            Y * BLOCK_SIZE) &&
+                                    (this.y + this.height * 0.5 >
+                                        Y * BLOCK_SIZE) &&
                                     this.y - this.height * 0.5 <
-                                        Y * BLOCK_SIZE + BLOCK_SIZE
+                                    Y * BLOCK_SIZE + BLOCK_SIZE
                                 ) {
                                     collide = true;
                                 }
@@ -329,6 +330,22 @@ export default {
                             this.actionObject
                         );
                     }
+                }
+                // Apply recoil: push player away from aim direction
+                var recoil = this.actionObject.recoil || 0;
+                if (recoil > 0) {
+                    var aimDX = (ControlHandler.mouseX + offsetX) - this.x;
+                    var aimDY = (ControlHandler.mouseY + offsetY) - (this.y - 4);
+                    var aimDist = Math.sqrt(aimDX * aimDX + aimDY * aimDY);
+                    if (aimDist > 0) {
+                        this.vX -= (aimDX / aimDist) * recoil;
+                        this.vY -= (aimDY / aimDist) * recoil;
+                    }
+                    RenderHandler.shake(
+                        (8 + recoil * 2) | 0,
+                        0.5 + recoil * 0.3,
+                        2 + recoil * 1.5
+                    );
                 }
                 this.reload = this.actionObject.reload;
             }

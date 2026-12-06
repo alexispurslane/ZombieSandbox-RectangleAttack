@@ -21,6 +21,32 @@ function addArray(a, b) {
     return a.map((e, i) => Math.round(e + b[i]));
 }
 
+/**
+ * Remove an element from an array at the given index using swap-and-pop.
+ * This is O(1) compared to splice's O(n), since it doesn't shift elements.
+ * Order is not preserved, but that's fine for unordered lists like
+ * fireList, waterList, and lights.
+ */
+function fastRemove(arr, idx) {
+    if (idx < 0 || idx >= arr.length) return;
+    arr[idx] = arr[arr.length - 1];
+    arr.pop();
+}
+
+/**
+ * Find and remove the first element matching a predicate using swap-and-pop.
+ * Returns true if an element was found and removed, false otherwise.
+ */
+function findAndFastRemove(arr, predicate) {
+    for (var i = 0; i < arr.length; i++) {
+        if (predicate(arr[i])) {
+            fastRemove(arr, i);
+            return true;
+        }
+    }
+    return false;
+}
+
 export default {
     init(game) {
         this.list = [];
@@ -129,40 +155,47 @@ export default {
     enterFrame() {
         var list = this.list;
         var toggle = this.toggle;
-        for (var i = this.fireList.length - 1; i >= 0; i--) {
-            var fire = this.fireList[i];
+        var fireList = this.fireList;
+        var waterList = this.waterList;
+        var lights = RenderHandler.lights;
+
+        // Fire simulation: iterate backwards, use fastRemove for O(1) removal
+        for (var i = fireList.length - 1; i >= 0; i--) {
+            var fire = fireList[i];
             if (fire.t > 10000) {
                 list[fire.x][fire.y] = false;
-                this.fireList.splice(i, 1);
-                let lightIdx = RenderHandler.lights.findIndex(
+                fastRemove(fireList, i);
+                findAndFastRemove(
+                    lights,
                     (obj) => obj.x == fire.x && obj.y == fire.y
                 );
-                RenderHandler.lights.splice(lightIdx, 1);
             } else {
                 fire.t++;
             }
             if (list[fire.x][fire.y + 1] == BLOCK_INTS.wood) {
                 list[fire.x][fire.y + 1] = BLOCK_INTS.fire;
-                this.fireList.push({ x: fire.x, y: fire.y + 1, t: 0 });
-                RenderHandler.lights.push({ x: fire.x, y: fire.y + 1 });
+                fireList.push({ x: fire.x, y: fire.y + 1, t: 0 });
+                lights.push({ x: fire.x, y: fire.y + 1 });
             }
             if (list[fire.x + 1][fire.y] == BLOCK_INTS.wood) {
                 list[fire.x + 1][fire.y] = BLOCK_INTS.fire;
-                this.fireList.push({ x: fire.x + 1, y: fire.y, t: 0 });
-                RenderHandler.lights.push({ x: fire.x + 1, y: fire.y });
+                fireList.push({ x: fire.x + 1, y: fire.y, t: 0 });
+                lights.push({ x: fire.x + 1, y: fire.y });
             }
             if (list[fire.x - 1][fire.y] == BLOCK_INTS.wood) {
                 list[fire.x - 1][fire.y] = BLOCK_INTS.fire;
-                this.fireList.push({ x: fire.x - 1, y: fire.y, t: 0 });
-                RenderHandler.lights.push({ x: fire.x - 1, y: fire.y });
+                fireList.push({ x: fire.x - 1, y: fire.y, t: 0 });
+                lights.push({ x: fire.x - 1, y: fire.y });
             }
             if (list[fire.x][fire.y - 1] == BLOCK_INTS.wood) {
                 list[fire.x][fire.y - 1] = BLOCK_INTS.fire;
-                this.fireList.push({ x: fire.x, y: fire.y - 1, t: 0 });
-                RenderHandler.lights.push({ x: fire.x, y: fire.y - 1 });
+                fireList.push({ x: fire.x, y: fire.y - 1, t: 0 });
+                lights.push({ x: fire.x, y: fire.y - 1 });
             }
         }
-        for (var i = this.waterList.length - 1; i >= 0; i--) {
+
+        // Water simulation: only process every 10th water block per frame
+        for (var i = waterList.length - 1; i >= 0; i--) {
             toggle++;
             if (toggle > 9) {
                 toggle = 0;
@@ -170,51 +203,52 @@ export default {
             if (toggle != 0) {
                 continue;
             }
-            var water = this.waterList[i];
+            var water = waterList[i];
             if (list[water.x][water.y] != BLOCK_INTS.water) {
-                this.waterList.splice(i, 1);
+                fastRemove(waterList, i);
+                continue;
             }
             if (list[water.x][water.y + 1] === BLOCK_INTS.fire) {
                 list[water.x][water.y + 1] = BLOCK_INTS.wood;
-                let idx = this.fireList.findIndex(
+                findAndFastRemove(
+                    fireList,
                     (obj) => obj.x == water.x && obj.y == water.y + 1
                 );
-                this.fireList.splice(idx, 1);
             }
             if (list[water.x][water.y - 1] === BLOCK_INTS.fire) {
                 list[water.x][water.y - 1] = BLOCK_INTS.wood;
-                let idx = this.fireList.findIndex(
+                findAndFastRemove(
+                    fireList,
                     (obj) => obj.x == water.x && obj.y == water.y - 1
                 );
-                this.fireList.splice(idx, 1);
             }
             if (list[water.x - 1][water.y] === BLOCK_INTS.fire) {
                 list[water.x - 1][water.y] = BLOCK_INTS.wood;
-                let idx = this.fireList.findIndex(
+                findAndFastRemove(
+                    fireList,
                     (obj) => obj.x == water.x - 1 && obj.y == water.y
                 );
-                this.fireList.splice(idx, 1);
             }
             if (list[water.x + 1][water.y] === BLOCK_INTS.fire) {
                 list[water.x + 1][water.y] = BLOCK_INTS.wood;
-                let idx = this.fireList.findIndex(
+                findAndFastRemove(
+                    fireList,
                     (obj) => obj.x == water.x + 1 && obj.y == water.y
                 );
-                this.fireList.splice(idx, 1);
             }
             if (
                 water.y < LEVEL_HEIGHT &&
                 list[water.x][water.y + 1] === false
             ) {
                 list[water.x][water.y + 1] = BLOCK_INTS.water;
-                this.waterList[this.waterList.length] = {
+                waterList[waterList.length] = {
                     x: water.x,
                     y: water.y + 1,
                 };
             }
             if (water.x > 0 && list[water.x - 1][water.y] === false) {
                 list[water.x - 1][water.y] = BLOCK_INTS.water;
-                this.waterList[this.waterList.length] = {
+                waterList[waterList.length] = {
                     x: water.x - 1,
                     y: water.y,
                 };
@@ -224,7 +258,7 @@ export default {
                 list[water.x + 1][water.y] === false
             ) {
                 list[water.x + 1][water.y] = BLOCK_INTS.water;
-                this.waterList[this.waterList.length] = {
+                waterList[waterList.length] = {
                     x: water.x + 1,
                     y: water.y,
                 };
